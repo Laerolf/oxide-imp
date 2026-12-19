@@ -1,27 +1,19 @@
-use tauri::{RunEvent, Window};
+use tauri::RunEvent;
 
-use crate::tray::register_tray_icon;
+use crate::features::tray::register_tray_icon;
 
-mod tray;
-
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
-#[tauri::command]
-fn show_window(window: Window) {
-    window.show().unwrap();
-    window.set_focus().unwrap();
-}
+mod features;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, show_window])
+        .invoke_handler(tauri::generate_handler![
+            features::commands::greet,
+            features::commands::show_window,
+            features::commands::notify
+        ])
         .setup(|app| {
             register_tray_icon(app).unwrap();
             Ok(())

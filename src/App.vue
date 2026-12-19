@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
-import { channelIds } from "./utils/pushNotificationChannels";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const greetMsg = ref("");
@@ -13,30 +11,12 @@ async function greet() {
     greetMsg.value = await invoke("greet", { name: name.value });
 }
 
-/**
- * Pushes a notification to the user.
- * @see https://v2.tauri.app/plugin/notification
- */
-async function pushNotification(): Promise<void> {
-    let permissionGranted = await isPermissionGranted()
-
-    if (!permissionGranted) {
-        const permission = await requestPermission()
-        permissionGranted = permission === 'granted'
-    }
-
-    if (permissionGranted) {
-        sendNotification({ title: 'oxide-imp', body: "I only see evil!", channelId: channelIds.messages })
-    }
-}
-
 async function revealWindow(): Promise<void> {
-    const window = getCurrentWindow();
-    await invoke("show_window", { window })
+    await invoke("show_window", { label: getCurrentWindow().label })
 }
 
 onMounted(async () => {
-    await Promise.all([revealWindow(), pushNotification()])
+    await Promise.all([revealWindow(), invoke("notify")])
 })
 </script>
 
