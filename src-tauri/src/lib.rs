@@ -1,21 +1,53 @@
-use tauri::RunEvent;
+use tauri::{AppHandle, Manager, RunEvent};
 
-use crate::features::tray::register_tray_icon;
+use crate::features::{context::AppContext, tray::register_tray_icon};
 
 mod features;
+
+/// Restores a [Session] from a persisted password.
+async fn restore_session(app_handle: &AppHandle) -> Result<(), String> {
+    let context = app_handle.state::<AppContext>();
+
+    let session = context
+        .auth_service()
+        .restore_session()
+        .await
+        .inspect_err(|error| {
+            println!("Failed to authenticate with a persisted password! [error={error:?}]")
+        })?;
+
+    context
+        .set_session(session)
+        .map_err(|error| format!("Failed to set a new Session in the context [error={error:?}]"))
+        .inspect_err(|error| println!("Failed to authenticate! [error={error:?}]"))
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(AppContext::default())
         .invoke_handler(tauri::generate_handler![
-            features::commands::greet,
             features::commands::show_window,
-            features::commands::notify
+            features::commands::notify,
+            features::commands::login_with_pat,
+            features::commands::user
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();
+
+            let app_handle = app.handle().clone();
+
+            tauri::async_runtime::spawn(async move {
+                println!("Attempting to authenticate with a persisted password...");
+
+                match restore_session(&app_handle).await {
+                    Ok(()) => println!("Authenticated with a persisted password!"),
+                    Err(error) => println!("{error}"),
+                }
+            });
+
             Ok(())
         })
         .build(tauri::generate_context!())
