@@ -1,19 +1,47 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onBeforeMount, onMounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-const greetMsg = ref("");
-const name = ref("");
+const requestOutput = ref<unknown | null>(null)
 
-async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    greetMsg.value = await invoke("greet", { name: name.value });
+const githubPat = ref("");
+const githubPatError = ref("");
+
+async function getUser(): Promise<void> {
+    try {
+        requestOutput.value = (await invoke("user")) as string
+    } catch (error) {
+        console.error("Failed to get current session's user :(", { error })
+        throw new Error("Failed to get current session's user :(")
+    }
 }
 
 async function revealWindow(): Promise<void> {
     await invoke("show_window", { label: getCurrentWindow().label })
 }
+
+async function authenticate() {
+    try {
+        requestOutput.value = null
+        githubPatError.value = ""
+
+        if (!githubPat.value) {
+            githubPatError.value = "Please provide GitHub user PAT :)"
+            return
+        }
+
+        await invoke("login_with_pat", { pat: githubPat.value });
+        requestOutput.value = await getUser()
+    } catch (error) {
+        console.error("Failed to authenticate with a GitHub user PAT :(", { error })
+        requestOutput.value = error as string
+    } finally {
+        githubPat.value = ""
+    }
+}
+
+onBeforeMount(async () => { await getUser() })
 
 onMounted(async () => {
     await Promise.all([revealWindow(), invoke("notify")])
@@ -21,27 +49,21 @@ onMounted(async () => {
 </script>
 
 <template>
-    <main class="container">
-        <h1>oxide-imp</h1>
+    <main>
+        <o-grid rows>
+            <h1>oxide-imp</h1>
 
-        <div class="row">
-            <a href="https://vite.dev" target="_blank">
-                <img src="/vite.svg" class="logo vite" alt="Vite logo" />
-            </a>
-            <a href="https://tauri.app" target="_blank">
-                <img src="/tauri.svg" class="logo tauri" alt="Tauri logo" />
-            </a>
-            <a href="https://vuejs.org/" target="_blank">
-                <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
-            </a>
-        </div>
-        <p>Click on the Tauri, Vite, and Vue logos to learn more.</p>
+            <pre v-if="requestOutput">{{ requestOutput }}</pre>
 
-        <form class="row" @submit.prevent="greet">
-            <input id="greet-input" v-model="name" placeholder="Enter a name..." />
-            <button type="submit">Greet</button>
-        </form>
-        <p>{{ greetMsg }}</p>
+            <form @submit.prevent="authenticate">
+                <o-grid>
+                    <o-input-field type="password" v-model="githubPat" placeholder="Enter a GitHub user PAT..."
+                        :error="githubPatError" />
+
+                    <button type="submit">Authenticate</button>
+                </o-grid>
+            </form>
+        </o-grid>
     </main>
 </template>
 
@@ -54,6 +76,7 @@ onMounted(async () => {
     filter: drop-shadow(0 0 2em #249b73);
 }
 </style>
+
 <style>
 :root {
     font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
@@ -71,15 +94,6 @@ onMounted(async () => {
     -webkit-text-size-adjust: 100%;
 }
 
-.container {
-    margin: 0;
-    padding-top: 10vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-}
-
 .logo {
     height: 6em;
     padding: 1.5em;
@@ -89,11 +103,6 @@ onMounted(async () => {
 
 .logo.tauri:hover {
     filter: drop-shadow(0 0 2em #24c8db);
-}
-
-.row {
-    display: flex;
-    justify-content: center;
 }
 
 a {
@@ -110,7 +119,6 @@ h1 {
     text-align: center;
 }
 
-input,
 button {
     border-radius: 8px;
     border: 1px solid transparent;
@@ -137,13 +145,8 @@ button:active {
     background-color: #e8e8e8;
 }
 
-input,
 button {
     outline: none;
-}
-
-#greet-input {
-    margin-right: 5px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -156,7 +159,6 @@ button {
         color: #24c8db;
     }
 
-    input,
     button {
         color: #ffffff;
         background-color: #0f0f0f98;
