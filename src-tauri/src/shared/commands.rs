@@ -1,7 +1,7 @@
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::features::{context::AppContext, user::dto::UserDto};
+use crate::{features::user::dto::UserDto, shared::context::AppContext};
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 

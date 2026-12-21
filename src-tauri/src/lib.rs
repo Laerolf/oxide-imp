@@ -1,8 +1,9 @@
 use tauri::{AppHandle, Manager, RunEvent};
 
-use crate::features::{context::AppContext, tray::register_tray_icon};
+use crate::shared::{context::AppContext, tray::register_tray_icon};
 
 mod features;
+mod shared;
 
 /// Restores a [Session] from a persisted password.
 async fn restore_session(app_handle: &AppHandle) -> Result<(), String> {
@@ -29,10 +30,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(AppContext::default())
         .invoke_handler(tauri::generate_handler![
-            features::commands::show_window,
-            features::commands::notify,
-            features::commands::login_with_pat,
-            features::commands::user
+            shared::commands::show_window,
+            shared::commands::notify,
+            shared::commands::login_with_pat,
+            shared::commands::user
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();

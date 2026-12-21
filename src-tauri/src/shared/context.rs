@@ -2,7 +2,10 @@ use std::sync::RwLock;
 
 use octocrab::Octocrab;
 
-use crate::features::{auth::AuthService, session::Session, user::domain::User};
+use crate::{
+    features::{auth::AuthService, user::domain::User},
+    shared::session::Session,
+};
 
 /// The state of the application.
 #[derive(Default)]
