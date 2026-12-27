@@ -1,6 +1,9 @@
 use octocrab::Octocrab;
 
-use crate::features::{auth::PersistedPasswordKey::Pat, session::Session, user::domain::User};
+use crate::{
+    features::{auth::PersistedPasswordKey::Pat, user::domain::User},
+    shared::session::Session,
+};
 
 const KEYRING_SERVICE_NAME: &str = "oxide-imp";
 

@@ -1,25 +1,105 @@
-use tauri::{AppHandle, Manager, RunEvent};
+use std::time::Duration;
 
-use crate::features::{context::AppContext, tray::register_tray_icon};
+use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use tokio::time::interval;
+
+use crate::shared::{context::AppContext, tray::register_tray_icon};
 
 mod features;
+mod shared;
 
 /// Restores a [Session] from a persisted password.
-async fn restore_session(app_handle: &AppHandle) -> Result<(), String> {
+async fn restore_session(app_handle: &AppHandle) {
+    println!("Attempting to authenticate with a persisted password...");
+
     let context = app_handle.state::<AppContext>();
 
-    let session = context
+    let Ok(session) = context
         .auth_service()
         .restore_session()
         .await
         .inspect_err(|error| {
-            println!("Failed to authenticate with a persisted password! [error={error:?}]")
-        })?;
+            println!("Failed to authenticate with a persisted password! [error={error:?}]");
+        })
+    else {
+        return;
+    };
 
-    context
-        .set_session(session)
-        .map_err(|error| format!("Failed to set a new Session in the context [error={error:?}]"))
-        .inspect_err(|error| println!("Failed to authenticate! [error={error:?}]"))
+    if let Err(error) = context.set_session(session) {
+        println!("Failed to set a new Session in the context [error={error}]");
+    }
+
+    println!("We are authenticated with a persisted password!");
+}
+
+async fn fetch_initial_state(app_handle: &AppHandle) {
+    let state = app_handle.state::<AppContext>();
+
+    let client = match state.github_client() {
+        Ok(client) => client,
+        Err(error) => {
+            println!("Failed to fetch the initial state [error='{error}']");
+            return;
+        }
+    };
+
+    let Ok(assigned_reviews) = state
+        .pull_request_service()
+        .fetch_assigned_reviews(&client)
+        .await
+    else {
+        return;
+    };
+
+    match state.set_pull_request_reviews(assigned_reviews) {
+        Ok(set) => set,
+        Err(error) => {
+            println!("Failed to fetch the initial known assigned reviews [error='{error}']");
+            return;
+        }
+    };
+}
+
+async fn poll(app_handle: &AppHandle) {
+    let mut ticker = interval(Duration::from_secs(30));
+
+    loop {
+        ticker.tick().await;
+
+        let state = app_handle.state::<AppContext>();
+
+        let client = match state.github_client() {
+            Ok(client) => client,
+            Err(error) => {
+                println!(
+                    "Failed to attempt to poll for newly assigned pull-requests [error='{error}']"
+                );
+                continue;
+            }
+        };
+
+        let known_reviews = match state.pull_request_reviews() {
+            Ok(known_reviews) => known_reviews,
+            Err(error) => {
+                println!(
+                    "Failed to attempt to poll for newly assigned pull-requests [error='{error}']"
+                );
+                continue;
+            }
+        };
+
+        if let Ok(attempt) = state
+            .pull_request_service()
+            .poll_assigned_reviews(&client, &known_reviews)
+            .await
+        {
+            if attempt.new.is_empty() {
+                if state.set_pull_request_reviews(attempt.all.clone()).is_ok() {
+                    let _ = app_handle.emit("pull-request-reviews-updated", &attempt.all);
+                }
+            }
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -29,10 +109,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(AppContext::default())
         .invoke_handler(tauri::generate_handler![
-            features::commands::show_window,
-            features::commands::notify,
-            features::commands::login_with_pat,
-            features::commands::user
+            shared::commands::show_window,
+            shared::commands::notify,
+            shared::commands::login_with_pat,
+            shared::commands::user
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();
@@ -40,12 +120,9 @@ pub fn run() {
             let app_handle = app.handle().clone();
 
             tauri::async_runtime::spawn(async move {
-                println!("Attempting to authenticate with a persisted password...");
-
-                match restore_session(&app_handle).await {
-                    Ok(()) => println!("Authenticated with a persisted password!"),
-                    Err(error) => println!("{error}"),
-                }
+                restore_session(&app_handle).await;
+                fetch_initial_state(&app_handle).await;
+                poll(&app_handle).await;
             });
 
             Ok(())
