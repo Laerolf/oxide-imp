@@ -1,16 +1,15 @@
-import { defineStore } from "pinia";
-import { invoke } from "@tauri-apps/api/core";
-import { computed, ref } from "vue";
+import { invoke } from "@tauri-apps/api/core"
+import { defineStore } from "pinia"
+import { computed, ref } from "vue"
 
 export type UserDto = {
   /// The GitHub login name of the [`UserDto`].
-  login: string,
+  login: string
   /// The name of the [`UserDto`].
-  avatar_url: string,
+  avatar_url: string
 }
 
 export const useAuthStore = defineStore("auth", () => {
-
   const user = ref<UserDto | null>(null)
 
   /**
@@ -34,7 +33,7 @@ export const useAuthStore = defineStore("auth", () => {
         throw new Error("Please provide GitHub user PAT :)")
       }
 
-      await invoke("login_with_pat", { pat });
+      await invoke("login_with_pat", { pat })
     } catch (error) {
       throw new Error("Failed to authenticate with a GitHub user PAT :(", { cause: error })
     }

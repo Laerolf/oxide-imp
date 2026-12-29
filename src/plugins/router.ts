@@ -1,5 +1,6 @@
-import { Plugin } from "vue";
-import { createRouter, createWebHistory, RouteRecordRaw } from "vue-router";
+import type { Plugin } from "vue"
+import type { RouteRecordRaw } from "vue-router"
+import { createRouter, createWebHistory } from "vue-router"
 
 const routes: RouteRecordRaw[] = [
   {
@@ -12,7 +13,7 @@ const routes: RouteRecordRaw[] = [
         meta: {
           localeKey: "settings"
         },
-        component: async () => await import("../pages/SettingsPage.vue"),
+        component: async () => await import("@/pages/SettingsPage.vue")
       },
       {
         path: "assigned-reviews",
@@ -21,7 +22,7 @@ const routes: RouteRecordRaw[] = [
           localeKey: "assignedReviews",
           showInNav: true
         },
-        component: async () => await import("../pages/AssignedReviewsPage.vue")
+        component: async () => await import("@/pages/AssignedReviewsPage.vue")
       }
     ]
   }

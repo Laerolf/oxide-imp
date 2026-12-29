@@ -1,40 +1,43 @@
 <script setup lang="ts">
-import { onBeforeMount, onMounted } from "vue";
-import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useAuthStore } from "./stores/auth";
-import { usePullRequestStore } from "./stores/pullRequest";
+import { invoke } from "@tauri-apps/api/core"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { onBeforeMount, onMounted } from "vue"
 
-import TheHeader from "@/components/TheHeader.vue";
+import { useAuthStore } from "@/stores/auth"
+import { usePullRequestStore } from "@/stores/pullRequest"
+
+import TheHeader from "@/components/TheHeader.vue"
 
 const authStore = useAuthStore()
 const pullRequestStore = usePullRequestStore()
 
 async function getUser(): Promise<void> {
-    try {
-        authStore.loadUser()
-    } catch (error) {
-        console.error("Failed to load current session's user :(", { error })
-    }
+  try {
+    authStore.loadUser()
+  } catch (error) {
+    console.error("Failed to load current session's user :(", { error })
+  }
 }
 
 async function revealWindow(): Promise<void> {
-    await invoke("show_window", { label: getCurrentWindow().label })
+  await invoke("show_window", { label: getCurrentWindow().label })
 }
 
-onBeforeMount(async () => { await Promise.all([getUser(), pullRequestStore.loadAssignedPullRequestReviews()]) })
+onBeforeMount(async () => {
+  await Promise.all([getUser(), pullRequestStore.loadAssignedPullRequestReviews()])
+})
 
 onMounted(async () => {
-    await Promise.all([revealWindow(), invoke("notify")])
+  await Promise.all([revealWindow(), invoke("notify")])
 })
 </script>
 
 <template>
-    <the-header />
+  <the-header />
 
-    <main>
-        <o-grid rows>
-            <router-view />
-        </o-grid>
-    </main>
+  <main>
+    <o-grid rows>
+      <router-view />
+    </o-grid>
+  </main>
 </template>

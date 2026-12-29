@@ -1,6 +1,5 @@
 <template>
-    <o-page>
-        <o-grid rows>
-        </o-grid>
-    </o-page>
+  <o-page>
+    <o-grid rows> </o-grid>
+  </o-page>
 </template>

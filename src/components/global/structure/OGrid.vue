@@ -1,41 +1,41 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed } from "vue"
 
 const props = defineProps({
-    /** Determines the direction of the grid flow, by default `false`. */
-    rows: {
-        type: Boolean,
-        default: false,
-    },
+  /** Determines the direction of the grid flow, by default `false`. */
+  rows: {
+    type: Boolean,
+    default: false
+  }
 })
 
 const classes = computed(() => {
-    return {
-        columns: !props.rows,
-        rows: props.rows,
-    }
+  return {
+    columns: !props.rows,
+    rows: props.rows
+  }
 })
 </script>
 
 <template>
-    <div class="o-grid" :class="classes">
-        <slot />
-    </div>
+  <div class="o-grid" :class="classes">
+    <slot />
+  </div>
 </template>
 
 <style scoped>
 .o-grid {
-    display: grid;
-    column-gap: var(--space-1);
-    row-gap: var(--space-1);
-    align-items: baseline;
+  display: grid;
+  column-gap: var(--space-1);
+  row-gap: var(--space-1);
+  align-items: baseline;
 
-    .columns {
-        grid-auto-flow: column;
-    }
+  .columns {
+    grid-auto-flow: column;
+  }
 
-    .rows {
-        grid-auto-flow: row;
-    }
+  .rows {
+    grid-auto-flow: row;
+  }
 }
 </style>
