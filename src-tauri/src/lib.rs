@@ -78,7 +78,7 @@ async fn poll(app_handle: &AppHandle) {
             }
         };
 
-        let known_reviews = match state.pull_request_reviews() {
+        let known_reviews = match state.assigned_pull_request_reviews() {
             Ok(known_reviews) => known_reviews,
             Err(error) => {
                 println!(
@@ -111,8 +111,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             shared::commands::show_window,
             shared::commands::notify,
-            shared::commands::login_with_pat,
-            shared::commands::user
+            shared::commands::auth::login_with_pat,
+            shared::commands::session::user,
+            shared::commands::session::assigned_pull_request_reviews
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();

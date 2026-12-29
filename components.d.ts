@@ -11,7 +11,12 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    OForm: typeof import('./src/components/global/structure/OForm.vue')['default']
     OGrid: typeof import('./src/components/global/structure/OGrid.vue')['default']
+    OInput: typeof import('./src/components/global/input/OInput.vue')['default']
     OInputField: typeof import('./src/components/global/input/OInputField.vue')['default']
+    OPage: typeof import('./src/components/global/structure/OPage.vue')['default']
+    RouterLink: typeof import('vue-router')['RouterLink']
+    RouterView: typeof import('vue-router')['RouterView']
   }
 }

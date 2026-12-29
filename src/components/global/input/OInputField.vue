@@ -1,35 +1,39 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 type Props = {
     /**
-     * An error regarding this input.
+     * The name of the input field.
      */
+    name: string
+    readonly?: boolean
     error?: string
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 
 const value = defineModel<string>()
+
+const classes = computed(() => ({ error: !!props.error }))
 </script>
 
 <template>
-    <o-grid rows>
-        <input v-bind="$attrs" v-model="value" class="o-input-field" />
-        <p class="o-error" v-if="error">{{ error }}</p>
-    </o-grid>
+    <o-input :name="name">
+        <input v-if="!readonly" v-bind="$attrs" class="o-input-field" :class="classes" :autocomplete="name" :name="name"
+            v-model="value" />
+        <p v-else>{{ value }}</p>
+
+        <p class="o-input-error" v-if="error">{{ error }}</p>
+    </o-input>
 </template>
 
 <style scoped>
 .o-input-field {
-    border-radius: 8px;
-    border: 1px solid transparent;
-    padding: 0.6em 1.2em;
-    font-size: 1em;
-    font-weight: 500;
-    font-family: inherit;
-    color: #0f0f0f;
-    background-color: #ffffff;
-    transition: border-color 0.25s;
-    box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
-    outline: none;
+    width: var(--spacing-all);
+    border: var(--border-default);
+
+    &.error {
+        border-color: var(--color-error);
+    }
 }
 </style>

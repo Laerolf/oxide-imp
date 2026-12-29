@@ -17,7 +17,6 @@ pub struct AppContext {
     auth_service: AuthService,
     pull_request_service: PullRequestService,
     session: RwLock<Option<Session>>,
-    pull_request_reviews: RwLock<Vec<PullRequest>>,
 }
 
 impl AppContext {
@@ -67,21 +66,26 @@ impl AppContext {
         Ok(())
     }
 
-    pub fn pull_request_reviews(&self) -> Result<Vec<PullRequest>, String> {
-        self.pull_request_reviews
+    pub fn assigned_pull_request_reviews(&self) -> Result<Vec<PullRequest>, String> {
+        self.session
             .read()
-            .as_deref()
-            .cloned()
-            .map_err(|error| {
-                format!("Failed to read the current pull-request reviews [error={error:?}]")
-            })
+            .map_err(|error| format!("Failed to read current app session [error={:?}]", error))?
+            .as_ref()
+            .map(|session| session.pull_request_reviews.to_vec())
+            .ok_or_else(|| "Failed to read the current pull-request reviews".to_string())
     }
 
-    pub fn set_pull_request_reviews(&self, pull_requests: Vec<PullRequest>) -> Result<(), String> {
-        *self.pull_request_reviews.write().map_err(|error| {
-            format!("Failed to write the current pull-requests [error={error:?}]")
-        })? = pull_requests;
+    pub fn set_pull_request_reviews(
+        &self,
+        pull_request_reviews: Vec<PullRequest>,
+    ) -> Result<(), String> {
+        let mut guard = self
+            .session
+            .write()
+            .map_err(|error| format!("Failed to write current app session [error={error:?}]"))?;
 
+        let session = guard.as_mut().ok_or("Not logged in")?;
+        session.pull_request_reviews = pull_request_reviews;
         Ok(())
     }
 }
