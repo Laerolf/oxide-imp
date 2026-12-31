@@ -1,0 +1,6 @@
+@import "./reset.css";
+@import "./token.css";
+
+.clickable {
+  cursor: pointer;
+}
