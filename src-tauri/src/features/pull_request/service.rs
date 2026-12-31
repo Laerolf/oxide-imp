@@ -1,8 +1,11 @@
 use std::collections::HashSet;
 
-use octocrab::{Octocrab, models::issues::Issue};
+use octocrab::Octocrab;
 
-use crate::{features::pull_request::domain::PullRequest, shared::poll::PollAttempt};
+use crate::{
+    features::pull_request::{domain::PullRequest, examples::pull_request_issues},
+    shared::poll::PollAttempt,
+};
 
 /// A service for [`PullRequests`][PullRequest].
 #[derive(Default)]
@@ -23,14 +26,23 @@ impl PullRequestService {
             .send()
             .await.map_err(|error| format!("Failed to fetch the first page of pull-request reviews assigned to the authenticated user [error='{error:?}']"))?;
 
-        Ok(
-            github_client
-                .all_pages::<Issue>(first_page)
-                .await
-                .map_err(|error| format!("Failed to fetch all pull-request reviews assigned to the authenticated user [error='{error:?}']"))?
-                .iter().map(PullRequest::from)
-                .collect()
-        )
+        // TODO: Should be deleted!
+        pull_request_issues()
+            .iter()
+            .map(PullRequest::try_from)
+            .collect::<Result<Vec<PullRequest>, String>>()
+            .map_err(|error| {
+                format!("Failed to parse the assigned pull-request reviews [error='{error}']")
+            })
+
+        // Ok(
+        //     github_client
+        //         .all_pages::<Issue>(first_page)
+        //         .await
+        //         .map_err(|error| format!("Failed to fetch all pull-request reviews assigned to the authenticated user [error='{error:?}']"))?
+        //         .iter().map(PullRequest::from)
+        //         .collect()
+        // )
     }
 
     pub async fn poll_assigned_reviews(

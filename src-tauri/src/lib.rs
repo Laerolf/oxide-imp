@@ -3,7 +3,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use tokio::time::interval;
 
-use crate::shared::{context::AppContext, tray::register_tray_icon};
+use crate::{
+    features::pull_request::dto::PullRequestDto,
+    shared::{context::AppContext, tray::register_tray_icon},
+};
 
 mod features;
 mod shared;
@@ -78,7 +81,7 @@ async fn poll(app_handle: &AppHandle) {
             }
         };
 
-        let known_reviews = match state.pull_request_reviews() {
+        let known_reviews = match state.assigned_pull_request_reviews() {
             Ok(known_reviews) => known_reviews,
             Err(error) => {
                 println!(
@@ -95,7 +98,21 @@ async fn poll(app_handle: &AppHandle) {
         {
             if attempt.new.is_empty() {
                 if state.set_pull_request_reviews(attempt.all.clone()).is_ok() {
-                    let _ = app_handle.emit("pull-request-reviews-updated", &attempt.all);
+                    let all_reviews: Vec<PullRequestDto> = attempt
+                        .all
+                        .iter()
+                        .map(|review| PullRequestDto::from(review))
+                        .collect();
+
+                    match app_handle.emit("pull-request-reviews-updated", all_reviews) {
+                        Ok(_) => (),
+                        Err(error) => {
+                            println!(
+                                "Failed to attempt to notify the front-end about newly assigned pull-requests [error='{error}']"
+                            );
+                            continue;
+                        }
+                    };
                 }
             }
         }
@@ -111,8 +128,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             shared::commands::show_window,
             shared::commands::notify,
-            shared::commands::login_with_pat,
-            shared::commands::user
+            shared::commands::auth::login_with_pat,
+            shared::commands::session::user,
+            shared::commands::session::assigned_pull_request_reviews
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();
