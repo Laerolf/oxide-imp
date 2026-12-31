@@ -6,6 +6,7 @@ import { onBeforeMount, onMounted } from "vue"
 import { useAuthStore } from "@/stores/auth"
 import { usePullRequestStore } from "@/stores/pullRequest"
 
+import OGrid from "@/components/global/structure/OGrid.vue"
 import TheHeader from "@/components/TheHeader.vue"
 
 const authStore = useAuthStore()

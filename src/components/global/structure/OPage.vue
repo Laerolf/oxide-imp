@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import OGrid from "@/components/global/structure/OGrid.vue"
+</script>
+
 <template>
   <o-grid class="o-page" rows>
     <o-grid class="o-page-header">

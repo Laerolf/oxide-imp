@@ -2,17 +2,24 @@ import { invoke } from "@tauri-apps/api/core"
 import { defineStore } from "pinia"
 import { computed, ref } from "vue"
 
-export type PullRequestDto = {
-  /// The ID of the [`PullRequestDto`].
-  id: number
-  /// The title of the [`PullRequestDto`].
-  title: string
-  /// The URL to the [`PullRequestDto`] GitHub page.
-  url: string
-}
+import type { PullRequestDto, RepositoryDto } from "@/types"
 
 export const usePullRequestStore = defineStore("pullRequestStore", () => {
   const assignedPullRequestReviews = ref<PullRequestDto[]>([])
+
+  const repositories = computed<RepositoryDto[]>(() =>
+    assignedPullRequestReviews.value.reduce<RepositoryDto[]>((repos, pr) => {
+      if (!repos.some((repo) => repo.full_name === pr.repository.full_name)) {
+        repos.push(pr.repository)
+      }
+
+      return repos
+    }, [])
+  )
+
+  function setAssignedPullRequestReviews(newAssignedReviews: PullRequestDto[]): void {
+    assignedPullRequestReviews.value = newAssignedReviews
+  }
 
   /**
    * Loads the current assigned pull-request reviews.
@@ -31,6 +38,8 @@ export const usePullRequestStore = defineStore("pullRequestStore", () => {
     assignedPullRequestReviews: computed<typeof assignedPullRequestReviews.value>(
       () => assignedPullRequestReviews.value
     ),
+    repositories,
+    setAssignedPullRequestReviews,
     loadAssignedPullRequestReviews
   }
 })

@@ -2,6 +2,8 @@
 import { computed } from "vue"
 import { useRouter } from "vue-router"
 
+import OGrid from "@/components/global/structure/OGrid.vue"
+
 const navigationLinks = computed(() =>
   useRouter()
     .getRoutes()

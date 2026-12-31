@@ -3,22 +3,24 @@ import { ref } from "vue"
 
 import { useAuthStore } from "@/stores/auth"
 
-const requestOutput = ref<unknown | null>(null)
+import OInputField from "@/components/global/input/OInputField.vue"
+import OForm from "@/components/global/structure/OForm.vue"
+import OPage from "@/components/global/structure/OPage.vue"
+
+const requestOutput = ref<string>("")
 
 const githubPat = ref("")
-const githubPatError = ref("")
 
 const authStore = useAuthStore()
 
 async function authenticate() {
   try {
-    requestOutput.value = null
-    githubPatError.value = ""
+    requestOutput.value = ""
 
     await authStore.authenticate_with_pat(githubPat.value)
   } catch (error) {
     console.error("Failed to authenticate with a GitHub user PAT :(", { error })
-    requestOutput.value = error as string
+    requestOutput.value = (error as Error).message
   } finally {
     githubPat.value = ""
   }
@@ -27,14 +29,13 @@ async function authenticate() {
 
 <template>
   <o-page>
-    <pre v-if="requestOutput">{{ requestOutput }}</pre>
-
     <o-form @submit.prevent="authenticate">
       <o-input-field
+        name="pat"
         type="password"
         v-model="githubPat"
         placeholder="Enter a GitHub user PAT..."
-        :error="githubPatError"
+        :error="requestOutput"
       />
 
       <button type="submit">Authenticate</button>

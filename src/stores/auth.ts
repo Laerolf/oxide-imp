@@ -2,12 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { defineStore } from "pinia"
 import { computed, ref } from "vue"
 
-export type UserDto = {
-  /// The GitHub login name of the [`UserDto`].
-  login: string
-  /// The name of the [`UserDto`].
-  avatar_url: string
-}
+import type { UserDto } from "@/types"
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<UserDto | null>(null)

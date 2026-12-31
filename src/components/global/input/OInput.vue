@@ -1,39 +1,34 @@
 <script setup lang="ts">
-import { computed, useSlots } from "vue"
+import OGrid from "@/components/global/structure/OGrid.vue"
 
 type Props = {
   /**
    * The name of the input.
    */
   name: string
+  error?: string
 }
 
 const props = defineProps<Props>()
-
-const slots = useSlots()
-
-const errorMessageClasses = computed(() => ({
-  visible: !!slots.error
-}))
 </script>
 
 <template>
-  <p-grid rows class="o-input">
+  <o-grid rows class="o-input">
     <o-grid rows class="o-input-content">
       <label class="o-input-label" v-if="$slots.label" :for="name">
         <slot name="label" />
       </label>
 
-      <p-grid class="o-input-fields">
+      <o-grid class="o-input-fields">
         <slot />
         <slot name="append" />
-      </p-grid>
+      </o-grid>
     </o-grid>
 
-    <p class="o-input-error" :class="errorMessageClasses">
-      <slot name="error" />
+    <p class="o-input-error" v-if="error">
+      {{ error }}
     </p>
-  </p-grid>
+  </o-grid>
 </template>
 
 <style scoped>
@@ -65,11 +60,6 @@ const errorMessageClasses = computed(() => ({
     width: var(--spacing-all);
     color: var(--color-error);
     min-height: 1lh;
-    visibility: hidden;
-
-    &.visible {
-      visibility: visible;
-    }
   }
 }
 </style>

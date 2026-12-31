@@ -3,7 +3,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use tokio::time::interval;
 
-use crate::shared::{context::AppContext, tray::register_tray_icon};
+use crate::{
+    features::pull_request::dto::PullRequestDto,
+    shared::{context::AppContext, tray::register_tray_icon},
+};
 
 mod features;
 mod shared;
@@ -95,7 +98,21 @@ async fn poll(app_handle: &AppHandle) {
         {
             if attempt.new.is_empty() {
                 if state.set_pull_request_reviews(attempt.all.clone()).is_ok() {
-                    let _ = app_handle.emit("pull-request-reviews-updated", &attempt.all);
+                    let all_reviews: Vec<PullRequestDto> = attempt
+                        .all
+                        .iter()
+                        .map(|review| PullRequestDto::from(review))
+                        .collect();
+
+                    match app_handle.emit("pull-request-reviews-updated", all_reviews) {
+                        Ok(_) => (),
+                        Err(error) => {
+                            println!(
+                                "Failed to attempt to notify the front-end about newly assigned pull-requests [error='{error}']"
+                            );
+                            continue;
+                        }
+                    };
                 }
             }
         }

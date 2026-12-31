@@ -1,14 +1,18 @@
+<script setup lang="ts">
+import OGrid from "@/components/global/structure/OGrid.vue"
+</script>
+
 <template>
   <form class="o-form">
-    <p-grid class="content" rows>
-      <p-grid class="fields" rows>
+    <o-grid class="content" rows>
+      <o-grid class="fields" rows>
         <slot />
-      </p-grid>
+      </o-grid>
 
-      <p-grid v-if="$slots.actions" class="actions">
+      <o-grid v-if="$slots.actions" class="actions">
         <slot name="actions" />
-      </p-grid>
-    </p-grid>
+      </o-grid>
+    </o-grid>
   </form>
 </template>
 

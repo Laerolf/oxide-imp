@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
 
+import OInput from "@/components/global/input/OInput.vue"
+
 type Props = {
   /**
    * The name of the input field.
@@ -18,7 +20,7 @@ const classes = computed(() => ({ error: !!props.error }))
 </script>
 
 <template>
-  <o-input :name="name">
+  <o-input :name="name" :error="error">
     <input
       v-if="!readonly"
       v-bind="$attrs"
@@ -29,8 +31,6 @@ const classes = computed(() => ({ error: !!props.error }))
       v-model="value"
     />
     <p v-else>{{ value }}</p>
-
-    <p class="o-input-error" v-if="error">{{ error }}</p>
   </o-input>
 </template>
 

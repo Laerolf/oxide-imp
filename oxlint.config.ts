@@ -1,6 +1,7 @@
 import { defineConfig } from "oxlint"
 
 export default defineConfig({
+  plugins: ["typescript", "import"],
   ignorePatterns: ["**/target/**", "**/src-tauri/**", "**/*.toml/**"],
   rules: {
     "eslint/no-unused-vars": "error",
