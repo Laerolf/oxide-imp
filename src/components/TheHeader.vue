@@ -20,9 +20,11 @@ const navigationLinks = computed(() =>
       </o-grid>
 
       <nav id="the-header-nav">
-        <router-link v-for="link in navigationLinks" :to="{ name: link.name }">{{
-          link.meta.localeKey
-        }}</router-link>
+        <o-grid id="the-header-nav-links">
+          <router-link v-for="link in navigationLinks" :to="{ name: link.name }">{{
+            link.meta.localeKey
+          }}</router-link>
+        </o-grid>
       </nav>
     </o-grid>
   </header>
@@ -38,5 +40,10 @@ const navigationLinks = computed(() =>
 
 #the-header-nav {
   padding: var(--spacing-none) var(--spacing-4);
+}
+
+#the-header-nav-links {
+  column-gap: var(--spacing-4);
+  grid-auto-columns: max-content;
 }
 </style>

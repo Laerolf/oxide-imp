@@ -25,7 +25,11 @@ async function revealWindow(): Promise<void> {
 }
 
 onBeforeMount(async () => {
-  await Promise.all([getUser(), pullRequestStore.loadAssignedPullRequestReviews()])
+  await Promise.all([
+    getUser(),
+    pullRequestStore.loadAssignedPullRequestReviews(),
+    pullRequestStore.loadOwnPullRequests()
+  ])
 })
 
 onMounted(async () => {

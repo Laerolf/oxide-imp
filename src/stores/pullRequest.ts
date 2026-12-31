@@ -6,19 +6,27 @@ import type { PullRequestDto, RepositoryDto } from "@/types"
 
 export const usePullRequestStore = defineStore("pullRequestStore", () => {
   const assignedPullRequestReviews = ref<PullRequestDto[]>([])
+  const ownPullRequests = ref<PullRequestDto[]>([])
 
   const repositories = computed<RepositoryDto[]>(() =>
-    assignedPullRequestReviews.value.reduce<RepositoryDto[]>((repos, pr) => {
-      if (!repos.some((repo) => repo.full_name === pr.repository.full_name)) {
-        repos.push(pr.repository)
-      }
+    [...assignedPullRequestReviews.value, ...ownPullRequests.value].reduce<RepositoryDto[]>(
+      (repos, pr) => {
+        if (!repos.some((repo) => repo.full_name === pr.repository.full_name)) {
+          repos.push(pr.repository)
+        }
 
-      return repos
-    }, [])
+        return repos
+      },
+      []
+    )
   )
 
-  function setAssignedPullRequestReviews(newAssignedReviews: PullRequestDto[]): void {
-    assignedPullRequestReviews.value = newAssignedReviews
+  function setAssignedPullRequestReviews(reviews: PullRequestDto[]): void {
+    assignedPullRequestReviews.value = reviews
+  }
+
+  function setOwnPullRequests(pullRequests: PullRequestDto[]): void {
+    ownPullRequests.value = pullRequests
   }
 
   /**
@@ -34,12 +42,28 @@ export const usePullRequestStore = defineStore("pullRequestStore", () => {
     }
   }
 
+  /**
+   * Loads the current own pull-requests.
+   */
+  async function loadOwnPullRequests(): Promise<void> {
+    try {
+      ownPullRequests.value = await invoke("own_pull_requests")
+    } catch (error) {
+      throw new Error("Failed to get the current pull-requests :(", {
+        cause: error
+      })
+    }
+  }
+
   return {
     assignedPullRequestReviews: computed<typeof assignedPullRequestReviews.value>(
       () => assignedPullRequestReviews.value
     ),
+    ownPullRequests: computed<typeof ownPullRequests.value>(() => ownPullRequests.value),
     repositories,
     setAssignedPullRequestReviews,
-    loadAssignedPullRequestReviews
+    setOwnPullRequests,
+    loadAssignedPullRequestReviews,
+    loadOwnPullRequests
   }
 })

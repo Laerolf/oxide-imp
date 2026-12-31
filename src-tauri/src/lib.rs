@@ -4,12 +4,21 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 use tokio::time::interval;
 
 use crate::{
-    features::pull_request::dto::PullRequestDto,
+    features::pull_request::{domain::PullRequest, dto::PullRequestDto},
     shared::{context::AppContext, tray::register_tray_icon},
 };
 
 mod features;
 mod shared;
+
+/// Pushes the full list of pull requests to the frontend under `event`.
+fn notify(app_handle: &AppHandle, event: &str, pull_requests: &[PullRequest]) {
+    let dtos: Vec<PullRequestDto> = pull_requests.iter().map(PullRequestDto::from).collect();
+
+    if let Err(error) = app_handle.emit(event, dtos) {
+        println!("Failed to emit '{event}' to the front-end [error='{error}']");
+    }
+}
 
 /// Restores a [Session] from a persisted password.
 async fn restore_session(app_handle: &AppHandle) {
@@ -61,6 +70,22 @@ async fn fetch_initial_state(app_handle: &AppHandle) {
             return;
         }
     };
+
+    let Ok(own_pull_requests) = state
+        .pull_request_service()
+        .fetch_own_pull_requests(&client)
+        .await
+    else {
+        return;
+    };
+
+    match state.set_own_pull_requests(own_pull_requests) {
+        Ok(set) => set,
+        Err(error) => {
+            println!("Failed to fetch the initial known own pull-requests [error='{error}']");
+            return;
+        }
+    };
 }
 
 async fn poll(app_handle: &AppHandle) {
@@ -81,6 +106,16 @@ async fn poll(app_handle: &AppHandle) {
             }
         };
 
+        let user = match state.user() {
+            Ok(user) => user,
+            Err(error) => {
+                println!(
+                    "Failed to attempt to poll for newly assigned pull-requests [error='{error}']"
+                );
+                continue;
+            }
+        };
+
         let known_reviews = match state.assigned_pull_request_reviews() {
             Ok(known_reviews) => known_reviews,
             Err(error) => {
@@ -91,29 +126,50 @@ async fn poll(app_handle: &AppHandle) {
             }
         };
 
-        if let Ok(attempt) = state
+        let own_pull_requests = match state.own_pull_requests() {
+            Ok(own_pull_requests) => own_pull_requests,
+            Err(error) => {
+                println!(
+                    "Failed to attempt to poll for newly assigned pull-requests [error='{error}']"
+                );
+                continue;
+            }
+        };
+
+        let attempt = match state
             .pull_request_service()
-            .poll_assigned_reviews(&client, &known_reviews)
+            .poll_pull_requests(&client, &known_reviews, &own_pull_requests)
             .await
         {
-            if attempt.new.is_empty() {
-                if state.set_pull_request_reviews(attempt.all.clone()).is_ok() {
-                    let all_reviews: Vec<PullRequestDto> = attempt
-                        .all
-                        .iter()
-                        .map(|review| PullRequestDto::from(review))
-                        .collect();
+            Ok(attempt) => attempt,
+            Err(error) => {
+                println!("Failed to poll pull requests [error={error:?}]");
+                continue;
+            }
+        };
 
-                    match app_handle.emit("pull-request-reviews-updated", all_reviews) {
-                        Ok(_) => (),
-                        Err(error) => {
-                            println!(
-                                "Failed to attempt to notify the front-end about newly assigned pull-requests [error='{error}']"
-                            );
-                            continue;
-                        }
-                    };
-                }
+        if attempt.new.is_empty() {
+            continue;
+        }
+
+        let is_own = |pull_request: &PullRequest| pull_request.author_id() == user.id();
+
+        let has_new_own = attempt.new.iter().any(is_own);
+        let has_new_reviews = attempt.new.iter().any(|pull_request| !is_own(pull_request));
+
+        let (own, reviews): (Vec<_>, Vec<_>) = attempt.all.into_iter().partition(is_own);
+
+        if has_new_reviews {
+            match state.set_pull_request_reviews(reviews.clone()) {
+                Ok(_) => notify(&app_handle, "new-pull-request-reviews", &reviews),
+                Err(error) => println!("Failed to store pull request reviews [error={error:?}]"),
+            }
+        }
+
+        if has_new_own {
+            match state.set_own_pull_requests(own.clone()) {
+                Ok(_) => notify(&app_handle, "new-pull-requests", &own),
+                Err(error) => println!("Failed to store own pull requests [error={error:?}]"),
             }
         }
     }
@@ -130,7 +186,8 @@ pub fn run() {
             shared::commands::notify,
             shared::commands::auth::login_with_pat,
             shared::commands::session::user,
-            shared::commands::session::assigned_pull_request_reviews
+            shared::commands::session::assigned_pull_request_reviews,
+            shared::commands::session::own_pull_requests
         ])
         .setup(|app| {
             register_tray_icon(app).unwrap();

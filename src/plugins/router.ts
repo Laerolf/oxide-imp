@@ -23,6 +23,15 @@ const routes: RouteRecordRaw[] = [
           showInNav: true
         },
         component: async () => await import("@/pages/AssignedReviewsPage.vue")
+      },
+      {
+        path: "own-pull-requests",
+        name: "own-pull-requests",
+        meta: {
+          localeKey: "ownPullRequests",
+          showInNav: true
+        },
+        component: async () => await import("@/pages/OwnPullRequestsPage.vue")
       }
     ]
   }

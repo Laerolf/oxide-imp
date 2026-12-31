@@ -81,7 +81,7 @@ impl AuthService {
                 format!("GitHub rejected the persisted password: [error=Invalid credentials!]")
             })?;
 
-        Ok(Session::new(&github_client, &User::from(&author), &[]))
+        Ok(Session::new(&github_client, &User::from(&author), &[], &[]))
     }
 
     /// Creates a [`Session`] based on a GitHub PAT.
@@ -100,6 +100,6 @@ impl AuthService {
 
         self.persist_password(Pat, pat)?;
 
-        Ok(Session::new(&github_client, &User::from(&author), &[]))
+        Ok(Session::new(&github_client, &User::from(&author), &[], &[]))
     }
 }
