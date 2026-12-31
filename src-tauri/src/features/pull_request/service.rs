@@ -89,7 +89,7 @@ impl PullRequestService {
         let known_pull_request_ids: HashSet<String> = [known_reviews, known_own_pull_requests]
             .concat()
             .into_iter()
-            .map(|review| review.id().to_string())
+            .map(|pull_request| pull_request.id().to_string())
             .collect();
 
         let current_pull_requests = self
@@ -97,21 +97,37 @@ impl PullRequestService {
             .await
             .map_err(|error| format!("Failed to poll for new pull-requests [error='{error:?}']"))?;
 
+        let current_pull_request_ids: HashSet<String> = current_pull_requests
+            .iter()
+            .map(|pull_request| pull_request.id().to_string())
+            .collect();
+
         let new_pull_requests: Vec<PullRequest> = current_pull_requests
             .clone()
             .into_iter()
             .filter(|pull_request| !known_pull_request_ids.contains(pull_request.id()))
             .collect();
 
-        if !new_pull_requests.is_empty() {
-            println!("Polled {} new pull-requests!", &new_pull_requests.len());
+        let deleted_pull_requests: Vec<PullRequest> = known_own_pull_requests
+            .to_vec()
+            .into_iter()
+            .filter(|pull_request| !current_pull_request_ids.contains(pull_request.id()))
+            .collect();
+
+        if !new_pull_requests.is_empty() || !deleted_pull_requests.is_empty() {
+            println!(
+                "Polled {} new pull-request and {} were deleted!",
+                &new_pull_requests.len(),
+                &deleted_pull_requests.len()
+            );
         } else {
-            println!("Polled no new pull-requests...");
+            println!("Polled nothing new...");
         }
 
         Ok(PollAttempt {
             all: current_pull_requests,
             new: new_pull_requests,
+            deleted: deleted_pull_requests,
         })
     }
 }
