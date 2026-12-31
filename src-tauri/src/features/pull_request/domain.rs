@@ -5,9 +5,11 @@ use url::Url;
 #[derive(Clone, Serialize)]
 pub struct PullRequest {
     /// The ID of the [`PullRequest`].
-    id: u64,
+    id: String,
     /// The title of the [`PullRequest`].
     title: String,
+    /// The author ID of the [`PullRequest`].
+    author_id: String,
     /// The URL to the [`PullRequest`] GitHub page.
     url: String,
     /// The [`Repository`] of the [`PullRequest`].
@@ -15,12 +17,16 @@ pub struct PullRequest {
 }
 
 impl PullRequest {
-    pub fn id(&self) -> &u64 {
+    pub fn id(&self) -> &str {
         &self.id
     }
 
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    pub fn author_id(&self) -> &str {
+        &self.author_id
     }
 
     pub fn url(&self) -> &str {
@@ -40,8 +46,9 @@ impl TryFrom<&Issue> for PullRequest {
             .map_err(|error| format!("Failed to create a pull-request [error='{error}']"))?;
 
         Ok(Self {
-            id: value.number,
+            id: value.number.to_string(),
             title: value.title.clone(),
+            author_id: value.user.id.to_string(),
             url: value.html_url.to_string(),
             repository,
         })

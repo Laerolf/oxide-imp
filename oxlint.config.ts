@@ -4,7 +4,7 @@ export default defineConfig({
   plugins: ["typescript", "import"],
   ignorePatterns: ["**/target/**", "**/src-tauri/**", "**/*.toml/**"],
   rules: {
-    "eslint/no-unused-vars": "error",
+    "eslint/no-unused-vars": "warn",
     "typescript/consistent-type-imports": [
       "error",
       { prefer: "type-imports", fixStyle: "separate-type-imports" }

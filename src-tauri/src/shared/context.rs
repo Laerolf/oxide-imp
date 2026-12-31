@@ -88,4 +88,24 @@ impl AppContext {
         session.pull_request_reviews = pull_request_reviews;
         Ok(())
     }
+
+    pub fn own_pull_requests(&self) -> Result<Vec<PullRequest>, String> {
+        self.session
+            .read()
+            .map_err(|error| format!("Failed to read current app session [error={:?}]", error))?
+            .as_ref()
+            .map(|session| session.own_pull_requests.to_vec())
+            .ok_or_else(|| "Failed to read the current own pull-requests".to_string())
+    }
+
+    pub fn set_own_pull_requests(&self, pull_requests: Vec<PullRequest>) -> Result<(), String> {
+        let mut guard = self
+            .session
+            .write()
+            .map_err(|error| format!("Failed to write current app session [error={error:?}]"))?;
+
+        let session = guard.as_mut().ok_or("Not logged in")?;
+        session.own_pull_requests = pull_requests;
+        Ok(())
+    }
 }

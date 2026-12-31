@@ -10,6 +10,8 @@ pub struct Session {
     user: User,
     /// The assigned [pull-request reviews][Vec<PullRequest>] for this [`Session`].
     pub pull_request_reviews: Vec<PullRequest>,
+    /// The [pull-requests][Vec<PullRequest>] of the [User] for this [`Session`].
+    pub own_pull_requests: Vec<PullRequest>,
 }
 
 impl Session {
@@ -18,11 +20,13 @@ impl Session {
         github_client: &Octocrab,
         user: &User,
         pull_request_reviews: &[PullRequest],
+        own_pull_requests: &[PullRequest],
     ) -> Self {
         Self {
             github_client: github_client.clone(),
             user: user.clone(),
             pull_request_reviews: pull_request_reviews.to_vec(),
+            own_pull_requests: own_pull_requests.to_vec(),
         }
     }
 

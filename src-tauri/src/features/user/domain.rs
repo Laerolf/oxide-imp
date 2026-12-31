@@ -3,6 +3,8 @@ use octocrab::models::Author;
 /// A GitHub user.
 #[derive(Clone)]
 pub struct User {
+    /// The GitHub ID of the [`User`].
+    id: String,
     /// The GitHub login name of the [`User`].
     login: String,
     /// The name of the [`User`].
@@ -10,6 +12,10 @@ pub struct User {
 }
 
 impl User {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
     pub fn login(&self) -> &str {
         &self.login
     }
@@ -22,6 +28,7 @@ impl User {
 impl From<&Author> for User {
     fn from(value: &Author) -> Self {
         Self {
+            id: value.id.to_string(),
             login: value.login.clone(),
             avatar_url: value.avatar_url.to_string(),
         }
